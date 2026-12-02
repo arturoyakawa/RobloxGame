@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+	{
+		"label": "Rojo: Watch Sourcemap",
+		"type": "shell",
+		"command": "rojo sourcemap default.project.json --output sourcemap.json --watch",
+		"isBackground": true,
+		"problemMatcher": [],
+		"presentation": {
+			"panel": "dedicated",
+			"group": "rojo-dev"
+		}
+	},
+	{
+		"label": "Rojo: Serve",
+		"type": "shell",
+		"command": "rojo serve",
+		"isBackground": true,
+		"problemMatcher": [],
+		"presentation": {
+			"panel": "dedicated",
+			"group": "rojo-dev"
+		}
+	},
+	{
+		"label": "Start Rojo Dev",
+		"dependsOn": [
+			"Rojo: Watch Sourcemap",
+			"Rojo: Serve"
+		],
+		"dependsOrder": "parallel",
+		"problemMatcher": [],
+		"group": {
+			"kind": "build",
+			"isDefault": true
+		}
+	}
+]
+}
