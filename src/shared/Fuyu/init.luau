@@ -1,3 +1,4 @@
+local Button = require(script.Button)
 local Element = require(script.Element)
 
 local Fuyu = {}
@@ -9,15 +10,26 @@ export type Fuyu = Element.Element & typeof(setmetatable({} :: {
     Parent: PlayerGui,
 }, Fuyu))
 
-function Fuyu.new(parent: PlayerGui, properties: Element.Style, children: { Element.Element }): Fuyu
-    local self = Element.new(properties, children) :: Fuyu
+function Fuyu.Import() : (typeof(Button))
+	return Button
+end
+
+function Fuyu.new(plrGu: PlayerGui, children: {Element.Element}?): Fuyu
+    local self = Element.new() :: Fuyu
     setmetatable(self, Fuyu)
 
-    self:SetParent(parent)
-	local ui = self:SetInstance(Instance.new("ScreenGui"))
-	ui.Name = "FuyuUI"
+	self:SetParent(plrGu)
+
+	if children then
+		self:AddChildren(children)
+	end
 
     return self
+end
+
+function Fuyu.Init(self: Fuyu)
+	self:SetParent(self.Parent)
+	local ui = self:SetInstance(Instance.new("ScreenGui"))
 end
 
 return Fuyu

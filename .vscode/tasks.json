@@ -35,6 +35,57 @@
 			"kind": "build",
 			"isDefault": true
 		}
+	},
+
+	{
+		"label": "Wally: Install",
+		"type": "shell",
+		"command": "wally install",
+		"isBackground": true,
+		"problemMatcher": [],
+		"presentation": {
+			"panel": "dedicated",
+			"group": "wally-install",
+			"close": true
+		}
+	},
+	{
+		"label": "Rojo: Generate Sourcemap",
+		"type": "shell",
+		"command": "rojo sourcemap default.project.json --output sourcemap.json",
+		"isBackground": true,
+		"problemMatcher": [],
+		"presentation": {
+			"panel": "dedicated",
+			"group": "wally-install",
+			"close": true
+		},
+	},
+	{
+		"label": "Wally-package-types: Regenerate",
+		"type": "shell",
+		"command": "wally-package-types --sourcemap sourcemap.json Packages/",
+		"isBackground": true,
+		"problemMatcher": [],
+		"presentation": {
+			"panel": "dedicated",
+			"group": "wally-install",
+			"close": true
+		},
+	},
+	{
+		"label": "Start Wally Install",
+		"dependsOn": [
+			"Wally: Install",
+			"Rojo: Generate Sourcemap",
+			"Wally-package-types: Regenerate"
+		],
+		"dependsOrder": "sequence",
+		"problemMatcher": [],
+		"group": {
+			"kind": "build",
+			"isDefault": true
+		},
 	}
 ]
 }

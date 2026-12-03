@@ -1,91 +1,82 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Janitor = require(ReplicatedStorage.Packages.Janitor)
-local Signal = require(ReplicatedStorage.Packages.Signal)
+local Styles = require(script.Parent.Styles)
+
 local Element = {}
 Element.__index = Element
 
-export type Style = {
-    -- Identity
-    Name: string?,
-
-    -- Visibility
-    Visible: boolean?,
-    Active: boolean?,
-    Selectable: boolean?,
-    Interactable: boolean?,
-
-    -- Transform
-    Position: UDim2?,
-    Size: UDim2?,
-    AnchorPoint: Vector2?,
-    Rotation: number?,
-
-    -- Appearance
-    BackgroundColor3: Color3?,
-    BackgroundTransparency: number?,
-    BorderColor3: Color3?,
-    BorderSizePixel: number?,
-
-    -- Hierarchy
-    ZIndex: number?,
-    LayoutOrder: number?,
-
-    -- Layout behavior
-    AutomaticSize: Enum.AutomaticSize?,
-    SizeConstraint: Enum.SizeConstraint?,
-    ClipsDescendants: boolean?,
-}
-
 export type Element = typeof(setmetatable({} :: {
-    Properties: Style,
-    Children: { Element },
-	Parent: Instance,
-	Instance: Instance,
-	OnMount: Signal.Signal<Element, Instance>,
-	_janitor: Janitor.Janitor
+	Properties: Styles.Properties & {Parent: Instance},
+	Children: { Element },
+
+	Parent: Instance?,
+	Instance: Instance?,
+
+	Init: (self: Element) -> (),
 }, Element))
 
-function Element.new(properties: Style, children: { Element }): Element
-    local self = setmetatable({}, Element) :: Element
+function Element.new(): Element
+	local self = setmetatable({}, Element) :: Element
 
-    self.Properties = properties
-    self.Children = children
-	self.OnMount = Signal.new()
+	self.Children = {}
+	self.Properties = {}
 
-    return self
+	return self
 end
 
-function Element.SetParent(self: Element, parent: Instance)
-	self.Parent = parent
+function Element.AddChildren(self: Element, children: {Element}): Element
+	for _, child in children do
+		table.insert(self.Children, child)
+	end
+
+	return self
 end
 
-function Element.SetInstance<T>(self: Element, instance: T) : T
-	assert(typeof(instance) == "Instance", "SetInstance expects an Instance")
+function Element.SetProperties(self: Element, properties: { [string]: any }): Element
+	for property, value in properties do
+		self.Properties[property] = value
+	end
 
-	self.Instance = instance
-    self.Instance.Parent = self.Parent
+	return self
+end
+
+function Element.SetParent(self: Element, parent: Instance): Element
+	self:SetProperties({
+		Parent = parent
+	})
+	return self
+end
+
+function Element.SetInstance<T>(self: Element, instance: T): T
+	self.Instance = instance :: any
 	return instance
 end
 
-function Element.SetOnMount(self: Element, callback: (self: Element, parent: Instance) -> ())
-	self.OnMount:Connect(callback)
-end
-
-function Element.Destroy(self :Element)
-	for _, child in self.Children do
-		child:Destroy()
-	end
-	self._janitor:Destroy()
+function Element.Init(self: Element)
+	error("override this method in a subclass")
 end
 
 function Element.Mount(self: Element)
-	if self.OnMount then
-		self.OnMount:Fire(self, self.Parent)
+	self:Init()
+
+	assert(self.Instance, "Element has no Instance")
+	assert(self.Properties.Parent, "Element has no Parent")
+
+	for property, value in pairs(self.Properties) do
+		self.Instance[property] = value
 	end
 
-	for _, child in self.Children do 
+	for _, child in self.Children do
 		child:SetParent(self.Instance)
 		child:Mount()
+	end
+end
+
+function Element.Destroy(self: Element)
+	for _, child in self.Children do
+		child:Destroy()
+	end
+
+	if self.Instance then
+		self.Instance:Destroy()
 	end
 end
 
