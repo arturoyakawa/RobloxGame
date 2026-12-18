@@ -1,82 +1,94 @@
-local Styles = require(script.Parent.Styles)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+--[[
+	Element
+	========
 
+	Represents a GUI element definition used to construct and manage
+	a hierarchy of Roblox GUI instances.
+
+	Elements contain properties, child elements, and methods that
+	can be executed during the construction process.
+
+	API
+	---
+
+	Element.new(identity: GuiClassName): Element
+		Creates a new Element with the specified GUI class identity.
+		chainable.
+
+	Element.SetProperties(self: Element, properties: Properties): Element
+		Assigns properties to the Element. Existing properties are overwritten.
+		chainable.
+
+	Element.AddChildren(self: Element, children: {Element}): Element
+		Appends child Elements to the Element's hierarchy.
+		chainable.
+
+	Element.RunMethod(self: Element, method: (Element) -> ()): Element
+		Executes a custom method with the current Element as its argument, convenient for creating presets.
+		chainable.
+
+	Example
+	-------
+
+	local element = Element.new("Frame")
+		:SetProperties({
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.new(1, 0, 0)
+		})
+		:AddChildren({
+			Element.new("TextLabel")
+		})
+]]
+
+local TableUtils = require(ReplicatedStorage.Shared.Utils.TableUtils)
+local Types = require(script.Parent.Types)
 local Element = {}
 Element.__index = Element
 
-export type Element = typeof(setmetatable({} :: {
-	Properties: Styles.Properties & {Parent: Instance},
-	Children: { Element },
-
-	Parent: Instance?,
-	Instance: Instance?,
-
-	Init: (self: Element) -> (),
+export type Element = typeof(setmetatable({}::{
+	ClassName: Types.GuiClassName,
+	Children: {Element},
+	Properties: Types.Properties,
+	Instance: GuiObject?
 }, Element))
 
-function Element.new(): Element
+function Element.new(className: Types.GuiClassName) : Element
 	local self = setmetatable({}, Element) :: Element
 
+	self.ClassName = className
 	self.Children = {}
 	self.Properties = {}
 
 	return self
 end
 
-function Element.AddChildren(self: Element, children: {Element}): Element
-	for _, child in children do
-		table.insert(self.Children, child)
-	end
-
+function Element.SetProperties(self: Element, properties: Types.Properties) : Element
+	TableUtils.Merge(self.Properties, properties)
 	return self
 end
 
-function Element.SetProperties(self: Element, properties: { [string]: any }): Element
-	for property, value in properties do
-		self.Properties[property] = value
-	end
-
+function Element.AddChildren(self: Element, children: {Element}) : Element
+	TableUtils.Merge(self.Children, children)
 	return self
 end
 
-function Element.SetParent(self: Element, parent: Instance): Element
-	self:SetProperties({
-		Parent = parent
-	})
+function Element.RunMethod(self: Element, method: (self: Element)->(), ...:any) : Element
+	method(self, ...)
 	return self
 end
 
-function Element.SetInstance<T>(self: Element, instance: T): T
-	self.Instance = instance :: any
-	return instance
-end
-
-function Element.Init(self: Element)
-	error("override this method in a subclass")
-end
-
-function Element.Mount(self: Element)
-	self:Init()
-
-	assert(self.Instance, "Element has no Instance")
-	assert(self.Properties.Parent, "Element has no Parent")
-
-	for property, value in pairs(self.Properties) do
-		self.Instance[property] = value
+function Element.Mount(self: Element, parent: Instance)
+	local instance = Instance.new(self.ClassName)
+	self.Instance = instance
+	instance.Parent = parent
+	
+	for name, value in self.Properties do
+		instance[name] = value
 	end
 
 	for _, child in self.Children do
-		child:SetParent(self.Instance)
-		child:Mount()
-	end
-end
-
-function Element.Destroy(self: Element)
-	for _, child in self.Children do
-		child:Destroy()
-	end
-
-	if self.Instance then
-		self.Instance:Destroy()
+		child:Mount(instance)
 	end
 end
 
